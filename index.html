@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#14406e"><title>戶隱滑雪 GPS 地圖</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="戶隱 GPS">
-<link rel="stylesheet" href="maplibre-gl.css?v=2">
+<link rel="stylesheet" href="maplibre-gl.css?v=3">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:#dfeaf2}
@@ -27,6 +27,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,"PingFa
 #btnLocate{bottom:calc(96px + env(safe-area-inset-bottom))}
 #btnLocate.on{background:#1976ff;color:#fff}
 #btnOverview{bottom:calc(172px + env(safe-area-inset-bottom))}
+#btnFlip{bottom:calc(248px + env(safe-area-inset-bottom))}
+#btnFlip.on{background:#ffd54f}
 #infobar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;background:#fffffff2;color:#123;border-radius:16px;padding:10px 14px;font-size:17px;line-height:1.45;box-shadow:0 3px 14px #0005}
 #infobar b{font-size:19px}
 #infobar .grip{text-align:center;color:#789;font-size:12px;line-height:1}
@@ -53,7 +55,7 @@ a{color:#ffd54f}
 <div id="map"></div>
 <div id="officialWrap">
  <div id="official">
-  <img src="map.webp?v=2" alt="戶隱官方雪道圖">
+  <img src="map.webp?v=3" alt="戶隱官方雪道圖">
   <svg class="route" viewBox="0 0 1200 851" preserveAspectRatio="none">
    <polyline points="360,634 390,540 380,450 430,430 520,380 610,350 660,335" fill="none" stroke="#00c853" stroke-width="12" stroke-linecap="round" opacity=".5"/>
    <polyline points="430,350 400,300 330,260 295,165" fill="none" stroke="#00c853" stroke-width="12" stroke-linecap="round" opacity=".5"/>
@@ -65,9 +67,10 @@ a{color:#ffd54f}
 <div id="topbar">
  <button id="btn3d" class="on">3D 地圖</button>
  <button id="btnOfficial">官方圖</button>
- <span class="ver">v2</span>
+ <span class="ver">v3</span>
 </div>
 <div id="safety">⚠️ 停定喺雪道邊先好睇手機</div>
+<button id="btnFlip" class="fab"><span class="ic">🔄</span>落山</button>
 <button id="btnOverview" class="fab"><span class="ic">🏔️</span>全貌</button>
 <button id="btnLocate" class="fab"><span class="ic">◎</span>定位</button>
 <div id="infobar"><div class="grip">▲ 撳開詳情</div><div id="infotext">未定位。撳右下「定位」掣開始 GPS。</div></div>
@@ -101,8 +104,8 @@ a{color:#ffd54f}
  <p class="small">準確度：GPS 誤差約5–15米，相鄰雪道近時藍點可能跳道；官方圖拉歪地形，藍點係近似。雪道名同顏色按官方難度核對；しゃくなげ位置係推定，官方圖配準係近似，要現場校準。請同時睇現場標誌。</p>
  <p class="small">資料：官方雪道圖 © 戸隠スキー場（<a href="https://www.togakusi.com/ski/course/">togakusi.com</a>，個人參考）；地形 AWS Terrain Tiles；雪道／纜車／道路 © OpenStreetMap contributors（ODbL）；地圖引擎 MapLibre GL JS。</p>
 </div>
-<script src="maplibre-gl.js?v=2"></script>
-<script src="data.js?v=2"></script>
+<script src="maplibre-gl.js?v=3"></script>
+<script src="data.js?v=3"></script>
 <script>
 // ---------- 共用數據 ----------
 const JUNCTIONS=[
@@ -155,10 +158,10 @@ const map=new maplibregl.Map({
  attributionControl:{compact:true},
  style:{version:8,
   sources:{
-   dem:{type:'raster-dem',tiles:['terrain/{z}/{x}/{y}.png?v=2'],minzoom:11,maxzoom:15,encoding:'terrarium',tileSize:256,
+   dem:{type:'raster-dem',tiles:['terrain/{z}/{x}/{y}.png?v=3'],minzoom:11,maxzoom:15,encoding:'terrarium',tileSize:256,
         attribution:'地形: AWS Terrain Tiles'},
-   demShade:{type:'raster-dem',tiles:['terrain/{z}/{x}/{y}.png?v=2'],minzoom:11,maxzoom:15,encoding:'terrarium',tileSize:256},
-   baseimg:{type:'image',url:'basemap.webp?v=2',
+   demShade:{type:'raster-dem',tiles:['terrain/{z}/{x}/{y}.png?v=3'],minzoom:11,maxzoom:15,encoding:'terrarium',tileSize:256},
+   baseimg:{type:'image',url:'basemap.webp?v=3',
      coordinates:[[138.082,36.760],[138.128,36.760],[138.128,36.736],[138.082,36.736]]},
    runs:{type:'geojson',data:lineFC(DISPLAY_RUNS)},
    connectors:{type:'geojson',data:lineFC(CONNECTORS)},
@@ -198,7 +201,9 @@ map.touchZoomRotate.enable();
 map.touchPitch.enable();
 map.doubleClickZoom.enable();
 map.dragRotate.enable();
-function overview(){following=false;$('btnLocate').classList.remove('on');
+const HOME_BEARING=90;let flipped=false;
+$('btnFlip').onclick=()=>{flipped=!flipped;$('btnFlip').classList.toggle('on',flipped);map.easeTo({bearing:HOME_BEARING+(flipped?180:0),duration:900});};
+function overview(){following=false;flipped=false;$('btnLocate').classList.remove('on');$('btnFlip').classList.remove('on');
  map.fitBounds([[138.088,36.7395],[138.123,36.7575]],
   {pitch:55,bearing:90,padding:{top:118,bottom:110,left:24,right:24},duration:900});}
 map.on('load',()=>{overview();addLabels();});
@@ -322,7 +327,7 @@ function startGps(){if(watchId!=null)return true;
   DeviceOrientationEvent.requestPermission().catch(()=>{});
  return true;}
 $('btnLocate').onclick=()=>{startGps();following=true;$('btnLocate').classList.add('on');
- if(pos)map.flyTo({center:[pos.lng,pos.lat],zoom:Math.max(map.getZoom(),15.5),pitch:55,duration:1000});};
+ if(pos)map.flyTo({center:[pos.lng,pos.lat],zoom:Math.max(map.getZoom(),15.5),pitch:55,bearing:map.getBearing(),duration:1000});};
 $('btnOverview').onclick=overview;
 window.addEventListener('deviceorientationabsolute',e=>{if(e.alpha!=null){heading=360-e.alpha;render();}});
 window.addEventListener('deviceorientation',e=>{if(e.webkitCompassHeading!=null){heading=e.webkitCompassHeading;render();}});
@@ -365,18 +370,18 @@ for(const c of COURSES){const l=document.createElement('label');l.className='chk
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{
  const [la,lo]=b.dataset.demo.split(',').map(Number);heading=200;
  $('panel').classList.remove('open');setPos(la,lo,12,1500,true);
- map.flyTo({center:[lo,la],zoom:15,pitch:55,bearing:90,duration:1000});});
+ map.flyTo({center:[lo,la],zoom:15,pitch:55,bearing:map.getBearing(),duration:1000});});
 const q=new URLSearchParams(location.search).get('test');
 if(q){const [la,lo]=q.split(',').map(Number);
  if(!isNaN(la)&&!isNaN(lo)){heading=200;
   map.on('load',()=>{setPos(la,lo,12,null,true);
-   map.flyTo({center:[lo,la],zoom:15,pitch:55,bearing:90,duration:600});});}}
+   map.flyTo({center:[lo,la],zoom:15,pitch:55,bearing:map.getBearing(),duration:600});});}}
 // SW 自動更新（沿用 v3）
 if('serviceWorker' in navigator){
   let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(reloaded)return;reloaded=true;location.reload();});
-  navigator.serviceWorker.register('sw.js?v=2',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register('sw.js?v=3',{updateViaCache:'none'}).then(reg=>{
     reg.update().catch(()=>{});
     setInterval(()=>reg.update().catch(()=>{}),30*60*1000);
   }).catch(()=>{});
